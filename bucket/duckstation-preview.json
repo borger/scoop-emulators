@@ -1,5 +1,5 @@
 {
-    "version": "20261130-gbb34ef3",
+    "version": "20261201-g8877d6a",
     "description": "Sony PlayStation 1 emulator",
     "homepage": "https://github.com/stenzek/duckstation/",
     "license": {
@@ -22,12 +22,12 @@
     "architecture": {
         "64bit": {
             "url": "https://github.com/stenzek/duckstation/releases/download/preview/duckstation-windows-x64-release.zip",
-            "hash": "755790e515b5552762557a298165194e6f088f5eb82bd912629bd116a2026ace",
+            "hash": "2a652146422c6d46d35006050954b9f03ad0f5f97149a10825cb35a61261e0cd",
             "post_install": "New-item \"$dir\\portable.txt\" -ItemType File | Out-Null"
         },
         "arm64": {
             "url": "https://github.com/stenzek/duckstation/releases/download/preview/duckstation-windows-arm64-release.zip",
-            "hash": "250dc17175b09a7cf1c5930dd2306906eaa12a7ba9d290bdc0f5ad8ae10c0056",
+            "hash": "5d0a6b0fd09254b055ddb63f6de41e8e7e89f6115393a86b45604fe5b1be9085",
             "post_install": "New-item \"$dir\\portable.txt\" -ItemType File | Out-Null"
         }
     },
