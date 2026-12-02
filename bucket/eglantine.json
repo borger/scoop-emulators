@@ -22,7 +22,8 @@
     "checkver": {
         "url": "https://api.github.com/repos/Eglantine-Community/Eglantine/releases/latest",
         "jsonpath": "$.tag_name",
-        "regex": "v([\\d.]+(?:-[\\w.]+)?)"
+        "regex": "^daily-(?<v0>\\d{8})$",
+        "replace": "daily-${v0}"
     },
     "autoupdate": {
         "architecture": {
