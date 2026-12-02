@@ -1,5 +1,5 @@
 {
-    "version": "4489-f67b3662",
+    "version": "4492-b223c9b4",
     "description": "Sony PlayStation Vita emulator",
     "homepage": "https://vita3k.org",
     "license": "GPL-2.0-only",
@@ -15,8 +15,8 @@
     },
     "architecture": {
         "64bit": {
-            "url": "https://github.com/Vita3K/Vita3K-builds/releases/download/4489/vita3k-4489-f67b3662-windows-x86_64.7z",
-            "hash": "f524aff679e66545791918c401a331f635b052e1d7d8833292eb274f3cfe5b38"
+            "url": "https://github.com/Vita3K/Vita3K-builds/releases/download/4492/vita3k-4492-b223c9b4-windows-x86_64.7z",
+            "hash": "131fc7c685a9241f5b5a3992fd8a404e945e310bd5a36ed9663cbc4a2b2a65f6"
         },
         "arm64": {
             "url": "https://github.com/Vita3K/Vita3K-builds/releases/download/4489/vita3k-4489-f67b3662-windows-arm64.7z",
