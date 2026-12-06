@@ -1,5 +1,5 @@
 {
-    "version": "2609-350",
+    "version": "2609-352",
     "description": "A Nintendo GameCube and Wii emulator",
     "homepage": "https://dolphin-emu.org/",
     "license": {
@@ -11,13 +11,13 @@
     },
     "architecture": {
         "64bit": {
-            "url": "https://dl.dolphin-emu.org/builds/74/a2/dolphin-master-2609-350-x64.7z",
-            "hash": "c5e9474ed7e57ea34ce8afecca63fe428d9d739f529938b29b38fa37758959c3",
+            "url": "https://dl.dolphin-emu.org/builds/4d/00/dolphin-master-2609-352-x64.7z",
+            "hash": "726e11ee44e0111a7ed122e4caa0a1f7b967effa6b5e7c9af0019483e33af2dc",
             "extract_dir": "Dolphin-x64"
         },
         "arm64": {
-            "url": "https://dl.dolphin-emu.org/builds/6b/83/dolphin-master-2609-350-arm64.7z",
-            "hash": "3814e942eada912d30d8cfb427f366ce6ad7b27a6bd3ed11cdfe0172b4929f93",
+            "url": "https://dl.dolphin-emu.org/builds/9f/8c/dolphin-master-2609-352-arm64.7z",
+            "hash": "6909d57a1edd82ae4c807c979de29032e49284186705f797713c64adea7f1a1e",
             "extract_dir": "Dolphin-ARM64"
         }
     },
