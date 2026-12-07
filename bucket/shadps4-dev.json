@@ -1,5 +1,5 @@
 {
-    "version": "20261207090214-a0eca0f",
+    "version": "20261207093433-cd9bd51",
     "description": "PlayStation 4 emulator (development version)",
     "homepage": "https://shadps4.net/",
     "license": {
@@ -11,8 +11,8 @@
     },
     "architecture": {
         "64bit": {
-            "url": "https://github.com/shadps4-emu/shadps4-qtlauncher/releases/download/shadPS4QtLauncher-2026-12-07-a0eca0f61fd745793e66f48a6c39b0daa5331888/shadPS4QtLauncher-win64-qt-2026-12-07-a0eca0f.zip",
-            "hash": "30c4a97b4594391c83f7c03959af3ec093725d9cb031a7ccebe24e1dd6bfb7f9"
+            "url": "https://github.com/shadps4-emu/shadps4-qtlauncher/releases/download/shadPS4QtLauncher-2026-12-07-cd9bd5141fc06911617f4a4dfb9dd641f06875b4/shadPS4QtLauncher-win64-qt-2026-12-07-cd9bd51.zip",
+            "hash": "8060fadfe19a08661ef3f1e43d309ff27c3bd9871c6dd7a9e5ae0287e42b488b"
         }
     },
     "pre_install": [
