@@ -1,5 +1,5 @@
 {
-    "version": "1.63-1676",
+    "version": "1.63-1677",
     "description": "Nintendo SNES (Super Nintendo Entertainment System) emulator",
     "homepage": "http://www.snes9x.com/",
     "license": {
@@ -8,8 +8,8 @@
     },
     "architecture": {
         "64bit": {
-            "url": "https://ci.appveyor.com/api/buildjobs/ie3rha4uwjt2fkek/artifacts/snes9x-1.63-1676-3144537-win32-x64.zip",
-            "hash": "8e7dc18bbbdc7f49bce5e56f63c0c70d0ca27c013b6a6d033a08b907be1b8d11",
+            "url": "https://ci.appveyor.com/api/buildjobs/paqdhtxbaliu5q9l/artifacts/snes9x-1.63-1677-1938fb2-win32-x64.zip",
+            "hash": "07b72909bfdcdf6e258fd509fbfd851b422829dc1688b1ef099848a6baad40d6",
             "shortcuts": [
                 [
                     "snes9x-x64.exe",
@@ -18,8 +18,8 @@
             ]
         },
         "32bit": {
-            "url": "https://ci.appveyor.com/api/buildjobs/qh3dxls711tnv8oa/artifacts/snes9x-1.63-1676-3144537-win32.zip",
-            "hash": "7a6d831d6207652b3668afa5b37ec15ee2efa779fd5910675c7c0cf41a496ec1",
+            "url": "https://ci.appveyor.com/api/buildjobs/arobagjs607rtxuh/artifacts/snes9x-1.63-1677-1938fb2-win32.zip",
+            "hash": "4a1667676894c9cdef94f4b67a8390227400e1d55166d418e14309c01bafe315",
             "shortcuts": [
                 [
                     "snes9x.exe",
