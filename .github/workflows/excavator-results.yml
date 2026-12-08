@@ -66,6 +66,7 @@ jobs:
 
             const apps = new Set();
             const checkverApps = new Set();
+            const appveyorArtifactUrls = new Map();
             const appColonRe = /^\s*([A-Za-z0-9._-]+):\s+(?=.*(?:The remote server returned an error|\b404\b|couldn't match|not found|failed|\berr(?:or)?\b))(?!.*autoupdate available).*$/gim;
             const checkverFailureRe = /^\s*([A-Za-z0-9._-]+):\s+couldn't (?:match|find|retrieve)\b.*$/gim;
             const errorUpdateRe = /\bERR(?:OR)?\s*:?\s*Could not update\s+([A-Za-z0-9._-]+)/gim;
@@ -89,13 +90,39 @@ jobs:
               }
               for (const match of line.matchAll(errorUpdateRe)) apps.add(match[1]);
 
+              const invalidAppveyorArtifact = line.match(/URL\s+(https:\/\/ci\.appveyor\.com\/api\/buildjobs\/[A-Za-z0-9]+\/artifacts\/[A-Za-z0-9._-]+)\s+is not valid/i);
+              if (updatingApp && invalidAppveyorArtifact) {
+                appveyorArtifactUrls.set(updatingApp, invalidAppveyorArtifact[1]);
+              }
+
               if (updatingApp && /\b(?:error|failed|not found|404|couldn't (?:match|find|retrieve|parse)|is not valid)\b/i.test(line)) {
                 apps.add(updatingApp);
               }
             }
 
-            const failedApps = [...apps];
-            const checkverFailedApps = [...checkverApps];
+            const transientApps = new Set();
+            for (const [app, url] of appveyorArtifactUrls) {
+              try {
+                const response = await fetch(url, { headers: { Range: 'bytes=0-0' } });
+                if (response.ok) {
+                  await response.body?.cancel();
+                  transientApps.add(app);
+                  core.info(`${app}: AppVeyor artifact URL recovered; suppressing this transient failure`);
+                  continue;
+                }
+
+                const responseBody = await response.text();
+                if (/Artifacts download limit .* exceeded/i.test(responseBody)) {
+                  transientApps.add(app);
+                  core.warning(`${app}: AppVeyor's artifact download limit was exceeded; skipping Auto-Fix`);
+                }
+              } catch (error) {
+                core.warning(`Could not classify AppVeyor artifact failure for ${app}: ${error.message}`);
+              }
+            }
+
+            const failedApps = [...apps].filter(app => !transientApps.has(app));
+            const checkverFailedApps = [...checkverApps].filter(app => !transientApps.has(app));
             core.info(failedApps.length
               ? `Apps with errors in excavator log: ${failedApps.join(', ')}`
               : 'No per-manifest errors found in excavator log');
