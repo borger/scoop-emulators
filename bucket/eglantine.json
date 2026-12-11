@@ -1,5 +1,5 @@
 {
-    "version": "daily-20261202",
+    "version": "1.0.0",
     "description": "Experimental Nintendo Switch 2 emulator",
     "homepage": "https://github.com/Eglantine-Community/Eglantine",
     "license": "GPL-3.0",
@@ -9,8 +9,8 @@
     ],
     "architecture": {
         "64bit": {
-            "url": "https://github.com/Eglantine-Community/Eglantine/releases/download/daily-20261202/eglantine-windows-x86_64-pgo.zip",
-            "hash": "972c9d3a1c75bfff6a7b974dcd02b97b451d66ccee7505499b5ac7a7b065c5aa"
+            "url": "https://github.com/Eglantine-Community/Eglantine/releases/download/v1.0.0/eglantine-windows-x86_64-pgo.zip",
+            "hash": "dbf9088bbaf3bcf6e094310d5f594d67793c4a18975c70899022a905e2a5295b"
         }
     },
     "shortcuts": [
