@@ -12,6 +12,7 @@ Describe 'Auto-fix validation helpers' {
                     'Get-IssueMarker',
                     'Get-GitHubApiHeaders',
                     'Get-OpenAutoFixIssues',
+                    'Test-TransientAutoFixFailure',
                     'New-GitHubIssue',
                     'Get-RepositoryInfo',
                     'Get-ReleaseAssetForArchitecture',
@@ -63,6 +64,31 @@ Describe 'Auto-fix validation helpers' {
             $IssueType -eq 'manifest-error' -and
             $TagCopilot
         }
+    }
+
+    It 'suppresses issue creation for transient upstream failures' {
+        $script:appName = 'sample'
+        Mock Get-OpenAutoFixIssues { throw 'Should not check for existing issues' }
+        Mock Invoke-RestMethod { throw 'Should not call the GitHub API' }
+
+        $transientErrors = @(
+            'Could not calculate a SHA256 hash: AppVeyor artifact download limit exceeded.',
+            'The remote server returned an error: (503) Service Unavailable.',
+            'The request timed out while accessing the release server.'
+        )
+        foreach ($description in $transientErrors) {
+            $result = New-GitHubIssue `
+                -Title 'Auto-fix failed for sample - Copilot review needed' `
+                -Description $description `
+                -Repository 'owner/repo' `
+                -Token 'test-token' `
+                -IssueType 'manifest-error' `
+                -TagCopilot
+
+            $result | Should -BeTrue
+        }
+        Should -Invoke Get-OpenAutoFixIssues -Times 0 -Exactly
+        Should -Invoke Invoke-RestMethod -Times 0 -Exactly
     }
 
     It 'uses a supported label when creating the tracking issue' {

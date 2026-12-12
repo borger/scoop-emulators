@@ -30,7 +30,7 @@ GitHub token for posting comments (uses $env:GITHUB_TOKEN if not specified).
 GitHub repository in format "owner/repo" (uses $env:GITHUB_REPOSITORY if not specified).
 
 .PARAMETER AutoCreateIssues
-Automatically create issues for manifests that couldn't be auto-fixed.
+Automatically create issues for manifests that couldn't be auto-fixed, except for recognizable transient service and network failures.
 
 .EXAMPLE
 # Auto-fix a broken manifest
@@ -98,7 +98,7 @@ GitHub API token for creating issues (uses GITHUB_TOKEN env var if not provided)
 GitHub repository (owner/repo format) for issue creation (uses GITHUB_REPOSITORY env var if not provided).
 
 .PARAMETER AutoCreateIssues
-Automatically create GitHub issues for unfixable problems with Copilot and escalation tags.
+Automatically create GitHub issues for unfixable problems with Copilot and escalation tags, except for recognizable transient service and network failures.
 
 .RETURNS
 0 = manifest valid/no changes needed, 1 = errors (missing script/invalid input), 2 = issues found but unfixable, -1 = critical error
@@ -172,6 +172,27 @@ function Get-ApiErrorDetail {
         $status = "HTTP $([int]$ErrorRecord.Exception.Response.StatusCode) on "
     }
     return "$status$Url - $($ErrorRecord.Exception.Message)"
+}
+
+function Test-TransientAutoFixFailure {
+    param([string]$Description)
+
+    $transientPatterns = @(
+        '(?i)Artifacts download limit .* exceeded',
+        '(?i)AppVeyor.*(?:download|artifact) limit',
+        '(?i)(?:HTTP(?:/\d(?:\.\d)?)?\s*(?:status(?: code)?)?\s*[:=]?\s*|\breturned an error:\s*\()(?:408|429|500|502|503|504)\b',
+        '(?i)\b(?:408|429|500|502|503|504)\s+(?:Request Timeout|Too Many Requests|Internal Server Error|Bad Gateway|Service Unavailable|Gateway Timeout)\b',
+        '(?i)\b(?:request|operation|connection|download)\s+(?:has\s+)?timed?\s+out\b|\bThe operation has timed out\b',
+        '(?i)\btemporarily unavailable\b',
+        '(?i)\b(?:temporary failure in name resolution|name or service not known|could not resolve host|connection reset by peer)\b',
+        '(?i)\b(?:API rate limit exceeded|secondary rate limit)\b'
+    )
+
+    foreach ($pattern in $transientPatterns) {
+        if ($Description -match $pattern) { return $true }
+    }
+
+    return $false
 }
 
 function Get-OpenAutoFixIssues {
@@ -260,6 +281,11 @@ function New-GitHubIssue {
         [switch]$TagCopilot,
         [switch]$TagEscalation
     )
+
+    if (Test-TransientAutoFixFailure -Description $Description) {
+        Write-Host "[INFO] Suppressing issue for transient failure in $appName" -ForegroundColor Cyan
+        return $true
+    }
 
     if (!$Repository -or !$Token) {
         Write-Host '[WARN] GitHub credentials not available, skipping issue creation' -ForegroundColor Yellow
