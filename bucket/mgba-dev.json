@@ -1,5 +1,5 @@
 {
-    "version": "9224-20261213",
+    "version": "9227-20261213",
     "description": "Nintendo Game Boy Advance emulator",
     "homepage": "https://mgba.io/",
     "license": {
@@ -8,14 +8,14 @@
     },
     "architecture": {
         "64bit": {
-            "url": "https://s3.amazonaws.com/mgba/build/mGBA-build-2026-12-13-win64-9224-5ed66c6503648ecf9d67fbe8588101c4a09486d8.7z",
-            "hash": "f42f21d2064eb8eebe3d4d16eb2b629137174a14831f4e59c9f362e89e9e7017",
-            "extract_dir": "mGBA-build-2026-12-13-win64-9224-5ed66c6503648ecf9d67fbe8588101c4a09486d8"
+            "url": "https://s3.amazonaws.com/mgba/build/mGBA-build-2026-12-13-win64-9227-55a55b1ce596921c260d8a1a28376309a0480ef8.7z",
+            "hash": "8272c093f956c410e3aeba47ba153372c4af063687195d55990068471502c506",
+            "extract_dir": "mGBA-build-2026-12-13-win64-9227-55a55b1ce596921c260d8a1a28376309a0480ef8"
         },
         "32bit": {
-            "url": "https://s3.amazonaws.com/mgba/build/mGBA-build-2026-12-13-win32-9224-5ed66c6503648ecf9d67fbe8588101c4a09486d8.7z",
-            "hash": "10a845d8980bfc06bcabb2e1033f51779622199906b98228ebb407b2c6dc64cb",
-            "extract_dir": "mGBA-build-2026-12-13-win32-9224-5ed66c6503648ecf9d67fbe8588101c4a09486d8"
+            "url": "https://s3.amazonaws.com/mgba/build/mGBA-build-2026-12-13-win32-9227-55a55b1ce596921c260d8a1a28376309a0480ef8.7z",
+            "hash": "42686fd67d447881a81e95e9a1dc4a27e86d788a9178ad97668e9b50e5f5b295",
+            "extract_dir": "mGBA-build-2026-12-13-win32-9227-55a55b1ce596921c260d8a1a28376309a0480ef8"
         }
     },
     "pre_install": [
