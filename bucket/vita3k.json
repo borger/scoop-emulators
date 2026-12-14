@@ -40,8 +40,9 @@
     ],
     "checkver": {
         "url": "https://api.github.com/repos/Vita3K/Vita3K-builds/releases/latest",
-        "jsonpath": "$.assets[?(@.name =~ /vita3k-[\\d]+-[a-f\\d]+-windows-x86_64\\.7z$/)].browser_download_url",
-        "regex": "releases/download/(?<build>\\d+)/vita3k-(?<version>\\d+-[a-f\\d]{8})-windows-x86_64\\.7z"
+        "jsonpath": "$.tag_name",
+        "regex": "^(?<v0>\\d{4})$",
+        "replace": "${v0}"
     },
     "autoupdate": {
         "architecture": {
