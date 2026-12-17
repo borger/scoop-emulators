@@ -54,7 +54,6 @@ param(
     [string]$BucketPath = (Split-Path -Parent (Split-Path -Parent $ManifestPath)),
     [string]$IssueLog = "",
     [switch]$NotifyOnIssues,
-    [switch]$SuppressIssueCreation,
     [string]$GitHubToken = $env:GITHUB_TOKEN,
     [string]$GitHubRepo = $env:GITHUB_REPOSITORY,
     [switch]$AutoCreateIssues
@@ -285,11 +284,6 @@ function New-GitHubIssue {
 
     if (Test-TransientAutoFixFailure -Description $Description) {
         Write-Host "[INFO] Suppressing issue for transient failure in $appName" -ForegroundColor Cyan
-        return $true
-    }
-
-    if ($SuppressIssueCreation) {
-        Write-Host "[INFO] Deferring issue creation until the failure is confirmed" -ForegroundColor Cyan
         return $true
     }
 
@@ -625,6 +619,60 @@ function Test-VersionLooksValid {
 
     # Reject short tokens that mix letters with digits (e.g., '3k', 'ita3k')
     return $false
+}
+
+function Test-VersionIsOlder {
+    param(
+        [string]$Candidate,
+        [string]$Current
+    )
+
+    if ($Candidate -notmatch '^\d+(?:\.\d+)+$' -or $Current -notmatch '^\d+(?:\.\d+)+$') {
+        return $false
+    }
+
+    $candidateParts = @($Candidate.Split('.') | ForEach-Object { [long]$_ })
+    $currentParts = @($Current.Split('.') | ForEach-Object { [long]$_ })
+    for ($index = 0; $index -lt [Math]::Max($candidateParts.Count, $currentParts.Count); $index++) {
+        $candidatePart = if ($index -lt $candidateParts.Count) { $candidateParts[$index] } else { 0 }
+        $currentPart = if ($index -lt $currentParts.Count) { $currentParts[$index] } else { 0 }
+        if ($candidatePart -lt $currentPart) { return $true }
+        if ($candidatePart -gt $currentPart) { return $false }
+    }
+
+    return $false
+}
+
+function Get-VersionFromReleaseValue {
+    param(
+        [string]$ReleaseValue,
+        [string]$Regex
+    )
+
+    if ([string]::IsNullOrWhiteSpace($ReleaseValue)) { return $null }
+
+    $version = $ReleaseValue.Trim()
+    if ($Regex) {
+        $match = [regex]::Match($version, $Regex)
+        if (-not $match.Success) { return $null }
+
+        if ($match.Groups['version'].Success) {
+            $version = $match.Groups['version'].Value
+        } else {
+            $versionGroup = $null
+            for ($index = 1; $index -lt $match.Groups.Count; $index++) {
+                if ($match.Groups[$index].Success) {
+                    $versionGroup = $match.Groups[$index].Value
+                    break
+                }
+            }
+            $version = if ($versionGroup) { $versionGroup } else { $match.Value }
+        }
+    }
+
+    $version = $version -replace '^[vV]', '' -replace '^\.', ''
+    if (Test-VersionLooksValid -v $version) { return $version }
+    return $null
 }
 
 # Extract a version string from checkver output by looking for tokens that follow the app name.
@@ -1229,20 +1277,8 @@ function Get-GitHubReleaseVersion {
         foreach ($releaseValue in @($release.tag_name, $release.name)) {
             if (-not $releaseValue) { continue }
 
-            if ($Regex) {
-                $match = [regex]::Match([string]$releaseValue, $Regex)
-                if (-not $match.Success) { continue }
-                $version = if ($match.Groups.Count -gt 1 -and $match.Groups[1].Success) {
-                    $match.Groups[1].Value
-                } else {
-                    $match.Value
-                }
-            } else {
-                $version = [string]$releaseValue
-            }
-
-            $version = $version -replace '^[vV]', '' -replace '^\.', ''
-            if (Test-VersionLooksValid -v $version) { return $version }
+            $version = Get-VersionFromReleaseValue -ReleaseValue ([string]$releaseValue) -Regex $Regex
+            if ($version) { return $version }
         }
     }
 
@@ -1360,7 +1396,8 @@ try {
 
     $latestVersion = $null
 
-    # Try to get latest version from APIs first (Priority)
+    # Use the manifest's checkver pattern when consulting GitHub releases. Raw
+    # latest tags can be channel names or unrelated release versions.
     if ($repoInfo.Platform -eq "github" -and $repoInfo.Path) {
         Write-Host "Checking GitHub Releases for $($repoInfo.Path)..."
         try {
@@ -1368,8 +1405,21 @@ try {
             $latestRelease = Invoke-RestMethod -Uri $apiUrl -UseBasicParsing -ErrorAction Stop
 
             if ($latestRelease) {
-                $latestVersion = if ($latestRelease.tag_name) { $latestRelease.tag_name } else { $latestRelease.name }
-                $latestVersion = $latestVersion -replace '^v', '' -replace '^\.', ''
+                $releaseRegex = if ($manifest.checkver.regex) {
+                    [string]$manifest.checkver.regex
+                } elseif ($manifest.checkver.re) {
+                    [string]$manifest.checkver.re
+                } else {
+                    $null
+                }
+
+                foreach ($releaseValue in @($latestRelease.tag_name, $latestRelease.name)) {
+                    $latestVersion = Get-VersionFromReleaseValue `
+                        -ReleaseValue ([string]$releaseValue) `
+                        -Regex $releaseRegex
+                    if ($latestVersion) { break }
+                }
+
                 if ($latestVersion) {
                     Write-Host ('  [INFO] Found version from GitHub Releases: {0}' -f $latestVersion) -ForegroundColor Cyan
                 }
@@ -1377,9 +1427,16 @@ try {
         } catch {
             Write-Host ('  [WARN] Failed to check GitHub Releases: {0}' -f $_) -ForegroundColor Yellow
             try {
+                $releaseRegex = if ($manifest.checkver.regex) {
+                    [string]$manifest.checkver.regex
+                } elseif ($manifest.checkver.re) {
+                    [string]$manifest.checkver.re
+                } else {
+                    $null
+                }
                 $latestVersion = Get-GitHubReleaseVersion `
                     -Repository $repoInfo.Path `
-                    -Regex ([string]$manifest.checkver.regex)
+                    -Regex $releaseRegex
                 if ($latestVersion) {
                     Write-Host ('  [INFO] Found version from GitHub release list: {0}' -f $latestVersion) -ForegroundColor Cyan
                 }
@@ -1433,17 +1490,25 @@ try {
                 $latestRelease = Invoke-RestMethod -Uri $apiUrl -UseBasicParsing -ErrorAction Stop
 
                 if ($latestRelease -and $latestRelease.tag_name) {
-                    # Repair checkver to use API-based version detection
-                    $manifest.checkver = @{
-                        "url"      = "https://api.github.com/repos/$($repoInfo.Path)/releases/latest"
-                        "jsonpath" = "$.tag_name"
-                        "regex"    = "v([0-9.]+)"
-                    }
-                    $checkverRepaired = $true
-                    Write-Host '  [OK] Repaired checkver config to use API-based detection' -ForegroundColor Green
+                    $releaseVersion = Get-VersionFromReleaseValue `
+                        -ReleaseValue ([string]$latestRelease.tag_name) `
+                        -Regex '^[vV]\.?([\d.]+)$'
 
-                    $latestVersion = $latestRelease.tag_name -replace '^v', '' -replace '^\.', ''
-                    Write-Host ('  [INFO] Using version from checkver: {0}' -f $latestVersion) -ForegroundColor Gray
+                    if ($releaseVersion -and -not (Test-VersionIsOlder `
+                                -Candidate $releaseVersion `
+                                -Current ([string]$manifest.version))) {
+                        $manifest.checkver = @{
+                            "url"      = "https://api.github.com/repos/$($repoInfo.Path)/releases/latest"
+                            "jsonpath" = "$.tag_name"
+                            "regex"    = "^[vV]\.?([\d.]+)$"
+                        }
+                        $checkverRepaired = $true
+                        $latestVersion = $releaseVersion
+                        Write-Host '  [OK] Repaired checkver config to match the latest numeric release tag' -ForegroundColor Green
+                        Write-Host ('  [INFO] Using version from checkver: {0}' -f $latestVersion) -ForegroundColor Gray
+                    } else {
+                        Write-Host '  [WARN] Latest release tag does not provide a safe, non-downgrade version; leaving checkver unchanged' -ForegroundColor Yellow
+                    }
                 }
             } catch {
                 Write-Host ('  [WARN] Could not repair checkver: {0}' -f $_) -ForegroundColor Yellow
@@ -1468,9 +1533,16 @@ try {
             Repair-VersionPattern -RepoPath $repoInfo.Path -Platform $repoInfo.Platform | Out-Null
 
             try {
+                $releaseRegex = if ($manifest.checkver.regex) {
+                    [string]$manifest.checkver.regex
+                } elseif ($manifest.checkver.re) {
+                    [string]$manifest.checkver.re
+                } else {
+                    $null
+                }
                 $latestVersion = Get-GitHubReleaseVersion `
                     -Repository $repoInfo.Path `
-                    -Regex ([string]$manifest.checkver.regex)
+                    -Regex $releaseRegex
                 if ($latestVersion) {
                     Write-Host '[OK] Recovered version from GitHub release list: ' -NoNewline; Write-Host $latestVersion -ForegroundColor Green
                 }
@@ -1478,6 +1550,11 @@ try {
                 Write-Host ('  [WARN] GitHub release-list fallback also failed: {0}' -f $_) -ForegroundColor Yellow
             }
         }
+    }
+
+    if ($latestVersion -and (Test-VersionIsOlder -Candidate $latestVersion -Current ([string]$manifest.version))) {
+        Write-Host ('[WARN] Ignoring older release version {0}; manifest is already at {1}' -f $latestVersion, $manifest.version) -ForegroundColor Yellow
+        $latestVersion = $null
     }
 
     if ($latestVersion) {
@@ -1492,11 +1569,19 @@ try {
 
                 if ($upstreamOwner -and $upstreamRepo -and ($manifest.autoupdate -and ($manifest.autoupdate.url -match '/releases/download' -or ($manifest.autoupdate.architecture -and ($manifest.autoupdate.architecture.'64bit'.url -match '/releases/download' -or $manifest.autoupdate.architecture.'32bit'.url -match '/releases/download')) ) -or ($manifest.checkver -and $manifest.checkver.url -and $manifest.checkver.url -match 'actions/workflows'))) {
                     Write-Host "  [INFO] checkver returned a commit SHA; querying GitHub Releases for canonical tag..." -ForegroundColor Cyan
-                    $apiUrl = "https://api.github.com/repos/$upstreamOwner/$upstreamRepo/releases/latest"
-                    $rel = Invoke-RestMethod -Uri $apiUrl -UseBasicParsing -ErrorAction Stop
-                    if ($rel) {
-                        if ($rel.tag_name) { $latestVersion = $rel.tag_name -replace '^v', '' -replace '^\.', '' ; Write-Host ('  [OK] Using latest release tag: {0}' -f $latestVersion) -ForegroundColor Green }
-                            elseif ($rel.name) { $latestVersion = $rel.name; Write-Host ('  [OK] Using latest release name: {0}' -f $latestVersion) -ForegroundColor Green }
+                    $releaseRegex = if ($manifest.checkver.regex) {
+                        [string]$manifest.checkver.regex
+                    } elseif ($manifest.checkver.re) {
+                        [string]$manifest.checkver.re
+                    } else {
+                        $null
+                    }
+                    $releaseVersion = Get-GitHubReleaseVersion `
+                        -Repository "$upstreamOwner/$upstreamRepo" `
+                        -Regex $releaseRegex
+                    if ($releaseVersion) {
+                        $latestVersion = $releaseVersion
+                        Write-Host ('  [OK] Using matching GitHub release version: {0}' -f $latestVersion) -ForegroundColor Green
                     }
                 }
             } catch {
@@ -1881,20 +1966,7 @@ try {
                         }
 
                         if (-not $versionValid) {
-                            # Fallback: try to extract version from URL patterns (look for v<digits> or _v<digits>)
-                            $found = $null
-                            if ($manifest.url -and ($manifest.url -match 'v\.\?(?<ver>\d[\d\.\-_]*)')) { $found = $matches['ver'] }
-                            if (-not $found) { $tmp64 = Get-ArchUrl -Manifest $manifest -Arch '64bit'; if ($tmp64 -and ($tmp64 -match 'v\.\?(?<ver>\d[\d\.\-_]*)')) { $found = $matches['ver'] } }
-                            if (-not $found) { $tmp32 = Get-ArchUrl -Manifest $manifest -Arch '32bit'; if ($tmp32 -and ($tmp32 -match 'v\.\?(?<ver>\d[\d\.\-_]*)')) { $found = $matches['ver'] } }
-
-                            if ($found) {
-                                Write-Host ('  [WARN] Checkver returned ''{0}'' which doesn''t match URLs; using version parsed from URL: {1}' -f $detectedVersion, $found) -ForegroundColor Yellow
-                                $detectedVersion = $found
-                                $versionValid = $true
-                            } else {
-                                Write-Host ('  [WARN] checkver returned ''{0}'' which doesn''t match updated URLs; ignoring' -f $detectedVersion) -ForegroundColor Yellow
-                                $versionValid = $false
-                            }
+                            Write-Host ('  [WARN] checkver returned ''{0}'' which doesn''t match updated URLs; ignoring' -f $detectedVersion) -ForegroundColor Yellow
                         }
 
                         if ($versionValid -and $detectedVersion -ne $manifest.version) {
@@ -2057,20 +2129,7 @@ try {
                     }
 
                     if (-not $versionValid) {
-                        # Try to extract version from URL patterns (look for v<digits> or _v<digits>)
-                        $found = $null
-                        if ($manifest.url -and ($manifest.url -match 'v\.?(?<ver>\d[\d\.\-_]*)')) { $found = $matches['ver'] }
-                        if (-not $found) { $tmp64 = Get-ArchUrl -Manifest $manifest -Arch '64bit'; if ($tmp64 -and ($tmp64 -match 'v\.?(?<ver>\d[\d\.\-_]*)')) { $found = $matches['ver'] } }
-                        if (-not $found) { $tmp32 = Get-ArchUrl -Manifest $manifest -Arch '32bit'; if ($tmp32 -and ($tmp32 -match 'v\.?(?<ver>\d[\d\.\-_]*)')) { $found = $matches['ver'] } }
-
-                        if ($found) {
-                            Write-Host ('  [WARN] Checkver returned ''{0}'' which doesn''t match URLs; using version parsed from URL: {1}' -f $detectedVersion, $found) -ForegroundColor Yellow
-                            $detectedVersion = $found
-                            $versionValid = $true
-                        } else {
-                            Write-Host ('  [WARN] checkver returned ''{0}'' which doesn''t match updated URLs; ignoring' -f $detectedVersion) -ForegroundColor Yellow
-                            $versionValid = $false
-                        }
+                        Write-Host ('  [WARN] checkver returned ''{0}'' which doesn''t match updated URLs; ignoring' -f $detectedVersion) -ForegroundColor Yellow
                     }
 
                     if ($versionValid -and $detectedVersion -ne $manifest.version) {

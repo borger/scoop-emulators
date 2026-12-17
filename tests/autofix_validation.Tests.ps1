@@ -17,7 +17,9 @@ Describe 'Auto-fix validation helpers' {
                     'Get-RepositoryInfo',
                     'Get-ReleaseAssetForArchitecture',
                     'Get-GitHubReleaseVersion',
-                    'Test-VersionLooksValid'
+                    'Get-VersionFromReleaseValue',
+                    'Test-VersionLooksValid',
+                    'Test-VersionIsOlder'
                 ))) {
             . $functionBlock
         }
@@ -68,7 +70,6 @@ Describe 'Auto-fix validation helpers' {
 
     It 'suppresses issue creation for transient upstream failures' {
         $script:appName = 'sample'
-        $script:SuppressIssueCreation = $false
         Mock Get-OpenAutoFixIssues { throw 'Should not check for existing issues' }
         Mock Invoke-RestMethod { throw 'Should not call the GitHub API' }
 
@@ -90,26 +91,6 @@ Describe 'Auto-fix validation helpers' {
         }
         Should -Invoke Get-OpenAutoFixIssues -Times 0 -Exactly
         Should -Invoke Invoke-RestMethod -Times 0 -Exactly
-    }
-
-    It 'defers issue creation during the confirmation attempt' {
-        $script:appName = 'sample'
-        $script:SuppressIssueCreation = $true
-        Mock Get-OpenAutoFixIssues { throw 'Should not check for existing issues' }
-        Mock Invoke-RestMethod { throw 'Should not call the GitHub API' }
-
-        $result = New-GitHubIssue `
-            -Title 'Auto-fix failed for sample - Copilot review needed' `
-            -Description 'Checkver returned an invalid version.' `
-            -Repository 'owner/repo' `
-            -Token 'test-token' `
-            -IssueType 'manifest-error' `
-            -TagCopilot
-
-        $result | Should -BeTrue
-        Should -Invoke Get-OpenAutoFixIssues -Times 0 -Exactly
-        Should -Invoke Invoke-RestMethod -Times 0 -Exactly
-        $script:SuppressIssueCreation = $false
     }
 
     It 'uses a supported label when creating the tracking issue' {
@@ -178,6 +159,24 @@ Describe 'Auto-fix validation helpers' {
 
         $version | Should -Be '0.5.3-alpha.5'
         $script:releasesUrl | Should -Be 'https://api.github.com/repos/Revivedx/SavageWindRecomp/releases?per_page=100'
+    }
+
+    It 'extracts release versions with the manifest regex instead of trusting arbitrary tags' {
+        Get-VersionFromReleaseValue -ReleaseValue 'latest' -Regex 'v([\d.]+)' |
+            Should -BeNullOrEmpty
+        Get-VersionFromReleaseValue -ReleaseValue 'zakantine-v4' -Regex 'zakantine-v([\d.]+)' |
+            Should -Be '4'
+        Get-VersionFromReleaseValue -ReleaseValue 'release-1.2.3' -Regex 'release-(?<version>\d+\.\d+\.\d+)' |
+            Should -Be '1.2.3'
+        Get-VersionFromReleaseValue -ReleaseValue '7.3b' -Regex '"tag_name"\s*:\s*"(?<version>[a-f0-9]+)"' |
+            Should -BeNullOrEmpty
+    }
+
+    It 'does not treat an older numeric release as an update' {
+        Test-VersionIsOlder -Candidate '0.1.0' -Current '1.0.0' | Should -BeTrue
+        Test-VersionIsOlder -Candidate '1.0.1' -Current '1.0.0' | Should -BeFalse
+        Test-VersionIsOlder -Candidate '20261216-g2adf2e8' -Current '20261215-gbe6843e' |
+            Should -BeFalse
     }
 
     It 'creates an issue when install-manifest validation fails' {

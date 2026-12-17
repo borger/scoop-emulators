@@ -178,6 +178,15 @@ function Update-ManifestUrls {
     return $Manifest
 }
 
+function Test-ManifestUsesMatchTokens {
+    [CmdletBinding()]
+    param([object]$Manifest)
+
+    if (-not $Manifest.autoupdate) { return $false }
+    $autoupdateJson = $Manifest.autoupdate | ConvertTo-Json -Depth 30 -Compress
+    return $autoupdateJson -match '\$match[A-Za-z0-9_]+'
+}
+
 function Get-ManifestVersionFromCheckverOutput {
     [CmdletBinding()]
     param(
@@ -301,6 +310,23 @@ try {
     }
 
     if ($Update) {
+        if (Test-ManifestUsesMatchTokens -Manifest $manifest) {
+            $scoopCheckverScript = Join-Path (Get-ScoopHome) 'bin\checkver.ps1'
+            if (-not (Test-Path -LiteralPath $scoopCheckverScript -PathType Leaf)) {
+                throw "Scoop checkver script not found: $scoopCheckverScript"
+            }
+
+            $scoopArguments = @('-App', $ManifestPath, '-Update', '-ThrowError')
+            if ($Force) { $scoopArguments += '-ForceUpdate' }
+            $scoopUpdate = Invoke-PowerShellScript -Path $scoopCheckverScript -ArgumentList $scoopArguments
+            if ($scoopUpdate.ExitCode -ne 0) {
+                throw "Scoop checkver could not safely update match-token URLs: $($scoopUpdate.Output)"
+            }
+
+            Write-Host '[OK] Manifest updated using Scoop checkver substitutions'
+            exit 0
+        }
+
         Write-Verbose "Updating manifest..."
 
         # Read the manifest JSON and update the version field

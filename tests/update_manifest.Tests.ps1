@@ -4,7 +4,8 @@ Describe 'Update-ManifestUrls' {
         $scriptPath = Join-Path $PSScriptRoot '..\bin\update-manifest.ps1'
         foreach ($functionBlock in (Get-TestFunctionScriptBlock -Path $scriptPath -Name @(
                     'Resolve-ManifestUrl',
-                    'Update-ManifestUrls'
+                    'Update-ManifestUrls',
+                    'Test-ManifestUsesMatchTokens'
                 ))) {
             . $functionBlock
         }
@@ -70,6 +71,23 @@ Describe 'Update-ManifestUrls' {
         {
             Update-ManifestUrls -Manifest $manifest -Version '3.2.1'
         } | Should -Throw "*'arm64'*no matching architecture*"
+    }
+
+    It 'detects named match tokens in architecture autoupdate templates' {
+        $manifest = @'
+{
+  "autoupdate": {
+    "architecture": {
+      "64bit": { "url": "https://example.test/$matchX64/$matchVersion.zip" }
+    }
+  }
+}
+'@ | ConvertFrom-Json
+
+        Test-ManifestUsesMatchTokens -Manifest $manifest | Should -BeTrue
+        Test-ManifestUsesMatchTokens -Manifest ([pscustomobject]@{
+            autoupdate = [pscustomobject]@{ url = 'https://example.test/$version/app.zip' }
+        }) | Should -BeFalse
     }
 }
 
