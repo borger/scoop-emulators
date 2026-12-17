@@ -54,6 +54,7 @@ param(
     [string]$BucketPath = (Split-Path -Parent (Split-Path -Parent $ManifestPath)),
     [string]$IssueLog = "",
     [switch]$NotifyOnIssues,
+    [switch]$SuppressIssueCreation,
     [string]$GitHubToken = $env:GITHUB_TOKEN,
     [string]$GitHubRepo = $env:GITHUB_REPOSITORY,
     [switch]$AutoCreateIssues
@@ -284,6 +285,11 @@ function New-GitHubIssue {
 
     if (Test-TransientAutoFixFailure -Description $Description) {
         Write-Host "[INFO] Suppressing issue for transient failure in $appName" -ForegroundColor Cyan
+        return $true
+    }
+
+    if ($SuppressIssueCreation) {
+        Write-Host "[INFO] Deferring issue creation until the failure is confirmed" -ForegroundColor Cyan
         return $true
     }
 

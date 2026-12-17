@@ -68,6 +68,7 @@ Describe 'Auto-fix validation helpers' {
 
     It 'suppresses issue creation for transient upstream failures' {
         $script:appName = 'sample'
+        $script:SuppressIssueCreation = $false
         Mock Get-OpenAutoFixIssues { throw 'Should not check for existing issues' }
         Mock Invoke-RestMethod { throw 'Should not call the GitHub API' }
 
@@ -89,6 +90,26 @@ Describe 'Auto-fix validation helpers' {
         }
         Should -Invoke Get-OpenAutoFixIssues -Times 0 -Exactly
         Should -Invoke Invoke-RestMethod -Times 0 -Exactly
+    }
+
+    It 'defers issue creation during the confirmation attempt' {
+        $script:appName = 'sample'
+        $script:SuppressIssueCreation = $true
+        Mock Get-OpenAutoFixIssues { throw 'Should not check for existing issues' }
+        Mock Invoke-RestMethod { throw 'Should not call the GitHub API' }
+
+        $result = New-GitHubIssue `
+            -Title 'Auto-fix failed for sample - Copilot review needed' `
+            -Description 'Checkver returned an invalid version.' `
+            -Repository 'owner/repo' `
+            -Token 'test-token' `
+            -IssueType 'manifest-error' `
+            -TagCopilot
+
+        $result | Should -BeTrue
+        Should -Invoke Get-OpenAutoFixIssues -Times 0 -Exactly
+        Should -Invoke Invoke-RestMethod -Times 0 -Exactly
+        $script:SuppressIssueCreation = $false
     }
 
     It 'uses a supported label when creating the tracking issue' {

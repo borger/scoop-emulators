@@ -348,21 +348,40 @@ jobs:
             $originalHash = (Get-FileHash -LiteralPath $manifest.FullName -Algorithm SHA256).Hash
             $originalBytes = [System.IO.File]::ReadAllBytes($manifest.FullName)
 
-            # Run auto-fix script. -AutoCreateIssues opens one deduplicated
-            # tracking issue per unfixable manifest and closes it again once the
-            # manifest is healthy, so persistent breakage is visible without
-            # turning every hourly run red.
-            $autoFixResult = Invoke-PowerShellScript -Path (Join-Path $scriptsPath 'autofix-manifest.ps1') -ArgumentList @(
+            # Confirm failures with a second run before opening a tracking issue.
+            # This avoids alerting on transient upstream errors while still
+            # allowing a successful first run to close any stale issue.
+            $autoFixArguments = @(
               '-ManifestPath', $manifest.FullName,
               '-BucketPath', $bucketPath,
               '-AutoCreateIssues',
+              '-SuppressIssueCreation',
               '-NotifyOnIssues',
               '-IssueLog', "$env:RUNNER_TEMP\autofix-issues.jsonl",
               '-GitHubToken', $env:GITHUB_TOKEN,
               '-GitHubRepo', $env:GITHUB_REPOSITORY
             )
+            $autoFixResult = Invoke-PowerShellScript -Path (Join-Path $scriptsPath 'autofix-manifest.ps1') -ArgumentList $autoFixArguments
             if ($autoFixResult.Output) { Write-Host $autoFixResult.Output }
             $exitCode = $autoFixResult.ExitCode
+            if ($exitCode -ne 0) {
+              [System.IO.File]::WriteAllBytes($manifest.FullName, $originalBytes)
+              Write-Host "[WARN] First auto-fix attempt failed for $($manifest.BaseName); retrying before creating an issue." -ForegroundColor Yellow
+              Start-Sleep -Seconds 5
+
+              $autoFixArguments = @(
+                '-ManifestPath', $manifest.FullName,
+                '-BucketPath', $bucketPath,
+                '-AutoCreateIssues',
+                '-NotifyOnIssues',
+                '-IssueLog', "$env:RUNNER_TEMP\autofix-issues.jsonl",
+                '-GitHubToken', $env:GITHUB_TOKEN,
+                '-GitHubRepo', $env:GITHUB_REPOSITORY
+              )
+              $autoFixResult = Invoke-PowerShellScript -Path (Join-Path $scriptsPath 'autofix-manifest.ps1') -ArgumentList $autoFixArguments
+              if ($autoFixResult.Output) { Write-Host $autoFixResult.Output }
+              $exitCode = $autoFixResult.ExitCode
+            }
             if ($exitCode -eq 0) {
               $updatedHash = (Get-FileHash -LiteralPath $manifest.FullName -Algorithm SHA256).Hash
               if ($updatedHash -ne $originalHash) {
