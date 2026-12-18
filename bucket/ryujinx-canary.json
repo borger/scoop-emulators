@@ -1,5 +1,5 @@
 {
-    "version": "1.4.9",
+    "version": "1.4.11",
     "description": "Nintendo Switch emulator",
     "homepage": "https://ryujinx.app",
     "license": {
@@ -9,8 +9,8 @@
     "notes": "ATTENTION: Ryujinx requires Nintendo Switch firmware and a prod.keys file to function.",
     "architecture": {
         "64bit": {
-            "url": "https://git.ryujinx.app/Ryubing/Canary/releases/download/1.4.9/ryujinx-canary-1.4.9-win_x64.zip",
-            "hash": "bdb70b09fb175d3d245398b53c2349210adda43189e74fd24acec18807a9fee3"
+            "url": "https://git.ryujinx.app/Ryubing/Canary/releases/download/1.4.11/ryujinx-canary-1.4.11-win_x64.zip",
+            "hash": "143e8788ef4140cfbcc9d6d27617ba319d3c1092d9f88dec04da95d44f8914a9"
         }
     },
     "extract_dir": "publish",
