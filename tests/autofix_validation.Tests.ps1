@@ -76,6 +76,7 @@ Describe 'Auto-fix validation helpers' {
         $transientErrors = @(
             'Could not calculate a SHA256 hash: AppVeyor artifact download limit exceeded.',
             'The remote server returned an error: (503) Service Unavailable.',
+            "Could not extract version from checkver output for dolphin.`nCheckver output:`ndolphin: The remote server returned an error: (503) Service Unavailable.",
             'The request timed out while accessing the release server.'
         )
         foreach ($description in $transientErrors) {

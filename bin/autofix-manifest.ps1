@@ -2201,7 +2201,13 @@ try {
         Exit-Healthy
     } else {
         Write-Host '[FAIL] Could not parse checkver output'
-        Add-Issue -Title "Checkver Parse Failed" -Description "Could not extract version from checkver output for $appName" -Severity "error"
+        $checkverDetails = if ([string]::IsNullOrWhiteSpace($checkverOutput)) {
+            'Checkver produced no output.'
+        } else {
+            "Checkver output:`n$checkverOutput"
+        }
+        $description = "Could not extract version from checkver output for $appName.`n$checkverDetails"
+        Add-Issue -Title "Checkver Parse Failed" -Description $description -Severity "error"
 
         if ($issues.Count -gt 0 -and $NotifyOnIssues -and $IssueLog) {
             $issues | ConvertTo-Json | Add-Content -Path $IssueLog
@@ -2209,11 +2215,10 @@ try {
             # Create GitHub issue with escalation tag (checkver failure is serious)
             if ($AutoCreateIssues) {
                 $issueTitle = "ESCALATION: Checkver failed for $appName"
-                $issueDesc = "Could not extract version from checkver output. This requires manual investigation and fix."
 
                 New-GitHubIssue `
                     -Title $issueTitle `
-                    -Description $issueDesc `
+                    -Description $description `
                     -Repository $GitHubRepo `
                     -Token $GitHubToken `
                     -IssueType "manifest-error" `

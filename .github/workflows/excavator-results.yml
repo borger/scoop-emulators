@@ -133,51 +133,6 @@ jobs:
             core.setOutput('checkver-failed-apps', checkverFailedApps.join(','));
             core.setOutput('parsed', 'true');
 
-      - name: Close resolved issues
-        if: >-
-          steps.parse-logs.outputs.parsed == 'true' &&
-          steps.parse-logs.outputs.excavator-outcome == 'success'
-        continue-on-error: true
-        uses: actions/github-script@v9
-        env:
-          FAILED_APPS: ${{ steps.parse-logs.outputs.failed-apps }}
-        with:
-          script: |
-            const failing = new Set(
-              (process.env.FAILED_APPS || '')
-                .split(',')
-                .map(app => app.trim())
-                .filter(Boolean)
-            );
-            const issues = await github.paginate(github.rest.issues.listForRepo, {
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              state: 'open',
-              per_page: 100,
-            });
-            const markerRe = /<!--\s*autofix-app:\s*([A-Za-z0-9._-]+)\s*-->/;
-
-            for (const issue of issues) {
-              if (issue.pull_request) continue;
-              const match = (issue.body || '').match(markerRe);
-              if (!match || failing.has(match[1])) continue;
-
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: issue.number,
-                body: `Excavator no longer reports an error for \`${match[1]}\`, so this looks resolved. Closing automatically.`,
-              });
-              await github.rest.issues.update({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: issue.number,
-                state: 'closed',
-                state_reason: 'completed',
-              });
-              core.info(`Closed #${issue.number}; ${match[1]} is no longer failing`);
-            }
-
       - name: Determine manifests to fix
         id: parse-errors
         if: steps.parse-logs.outputs.parsed == 'true'
