@@ -1,12 +1,12 @@
 {
-    "version": "2.0.1-110-g3a2a3fbba791",
+    "version": "2.0.1-115-gb56e0a6897bf",
     "description": "Sony PlayStation Portable (PSP) emulator",
     "homepage": "https://www.ppsspp.org",
     "license": "GPL-2.0-or-later",
     "architecture": {
         "64bit": {
-            "url": "https://builds.ppsspp.org/builds/v2.0.1-110-g3a2a3fbba791/ppsspp_win_v2.0.1-110-g3a2a3fbba791.zip",
-            "hash": "f50584faee7824b88031d6de2363c550c6af4f2b2e84a9516817428a5b96bda7",
+            "url": "https://builds.ppsspp.org/builds/v2.0.1-115-gb56e0a6897bf/ppsspp_win_v2.0.1-115-gb56e0a6897bf.zip",
+            "hash": "b45d13aaadc83cc76b49831eaa243d2e9c532c45383cb9539cee1f005f0ff81f",
             "shortcuts": [
                 [
                     "PPSSPPWindows64.exe",
@@ -15,8 +15,8 @@
             ]
         },
         "32bit": {
-            "url": "https://builds.ppsspp.org/builds/v2.0.1-110-g3a2a3fbba791/ppsspp_win_v2.0.1-110-g3a2a3fbba791.zip",
-            "hash": "f50584faee7824b88031d6de2363c550c6af4f2b2e84a9516817428a5b96bda7",
+            "url": "https://builds.ppsspp.org/builds/v2.0.1-115-gb56e0a6897bf/ppsspp_win_v2.0.1-115-gb56e0a6897bf.zip",
+            "hash": "b45d13aaadc83cc76b49831eaa243d2e9c532c45383cb9539cee1f005f0ff81f",
             "shortcuts": [
                 [
                     "PPSSPPWindows.exe",
@@ -25,8 +25,8 @@
             ]
         },
         "arm64": {
-            "url": "https://builds.ppsspp.org/builds/v2.0.1-110-g3a2a3fbba791/PPSSPPWindowsARM64_v2.0.1-110-g3a2a3fbba791.zip",
-            "hash": "797be71ac16999026b707b076c18b4cbc8a61ee23be76e748dbe9e32fe76d133",
+            "url": "https://builds.ppsspp.org/builds/v2.0.1-115-gb56e0a6897bf/PPSSPPWindowsARM64_v2.0.1-115-gb56e0a6897bf.zip",
+            "hash": "6620fc086bf3b864fbf11d08bde243ec8edae3408438374cfa80e4374c781ec9",
             "shortcuts": [
                 [
                     "PPSSPPWindowsARM64.exe",
