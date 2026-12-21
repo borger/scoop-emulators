@@ -1,5 +1,5 @@
 {
-    "version": "2.9.249",
+    "version": "2.9.252",
     "description": "Sony PlayStation 2 emulator",
     "homepage": "https://pcsx2.net/",
     "license": {
@@ -16,8 +16,8 @@
     },
     "architecture": {
         "64bit": {
-            "url": "https://github.com/PCSX2/pcsx2/releases/download/v2.9.249/pcsx2-v2.9.249-windows-x64-Qt.7z",
-            "hash": "02ab398cf5247b72bf6ade5334977652cadb2b19362249346a53c07af75d167c"
+            "url": "https://github.com/PCSX2/pcsx2/releases/download/v2.9.252/pcsx2-v2.9.252-windows-x64-Qt.7z",
+            "hash": "42bad3c0d625375f86afbbebdc5311d3eba82249b2d32874cf2d5c49d40df35e"
         }
     },
     "pre_install": [
