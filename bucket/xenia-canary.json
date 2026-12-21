@@ -1,5 +1,5 @@
 {
-    "version": "8e45fed",
+    "version": "7db3709",
     "description": "Microsoft Xbox 360 emulator",
     "homepage": "https://github.com/xenia-canary/xenia-canary",
     "license": {
@@ -11,8 +11,8 @@
     },
     "architecture": {
         "64bit": {
-            "url": "https://github.com/xenia-canary/xenia-canary/releases/download/8e45fed/xenia_canary_windows.7z",
-            "hash": "03ef23f6fb72e90640dff1f99a390d3d698cf1b5a95e9b64abf1dcb981be4205"
+            "url": "https://github.com/xenia-canary/xenia-canary/releases/download/7db3709/xenia_canary_windows.7z",
+            "hash": "b3593ae1298182912e3103cbeeb029f72a002d919959c0fde36df2748c603c17"
         }
     },
     "pre_install": [
