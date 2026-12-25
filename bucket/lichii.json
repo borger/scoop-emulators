@@ -1,5 +1,5 @@
 {
-    "version": "753",
+    "version": "797",
     "description": "Experimental Nintendo Switch and Switch 2 emulator",
     "homepage": "https://lichiiemulator.app/",
     "license": {
@@ -12,8 +12,8 @@
     ],
     "architecture": {
         "64bit": {
-            "url": "https://github.com/zortos293/Lichii/releases/download/build-753/lichii-windows-x86_64.zip",
-            "hash": "d3d8741d882ab815ff1bd118afd9ff03c82cc863e603e7a934ed825c3170140c"
+            "url": "https://github.com/zortos293/Lichii/releases/download/build-797/lichii-windows-x86_64.zip",
+            "hash": "b77e453499234f4dfeba85fff47b77daa4ad72c069758860b7eb2c11edd55cab"
         }
     },
     "pre_install": [
