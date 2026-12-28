@@ -15,16 +15,15 @@ This system automates the creation of emulator manifests for the Scoop Emulators
 ### For Users: Request an Emulator
 
 1. Go to [GitHub Issues](https://github.com/borger/scoop-emulators/issues)
-2. Create a new issue with:
-    - Label: `request-manifest`
-    - Include a GitHub repository URL
+2. Open an **Emulator Request** issue, including the project's repository URL
 
-The system will automatically create the manifest and update your issue!
+A maintainer reviews the request and labels it. The handler then builds the
+manifest and reports back on the issue.
 
 ### For Developers: Create a Manifest
 
 ```powershell
-.\bin\create-emulator-manifest.ps1 -GitHubUrl "https://github.com/gopher64/gopher64"
+.\bin\create-manifest.ps1 -RepoUrl "https://github.com/gopher64/gopher64"
 ```
 
 That's it! The script will:
@@ -70,35 +69,35 @@ That's it! The script will:
 
 ### Scripts
 
-- **`bin/create-emulator-manifest.ps1`** - Main automation script (588 lines)
-- **`bin/handle-issue.ps1`** - Enhanced with manifest request detection
+- **`bin/create-manifest.ps1`** - Builds a manifest from a repository or an issue
+- **`bin/handle-issue.ps1`** - Detects manifest requests on issues and routes them
 
 ### Documentation
 
-- **`QUICKSTART.md`** - Get started in 10 minutes
-- **`MANIFEST_CREATION.md`** - Comprehensive feature guide
-- **`AUTOMATION_SUMMARY.md`** - System overview
-- **`IMPLEMENTATION_NOTES.md`** - Technical details
-- **`DOCS_INDEX.md`** - Documentation roadmap
+- **`README.md`** - Bucket overview and install instructions
+- **`CONTRIBUTING.md`** - How to contribute a manifest
+- **`DEVELOPMENT.md`** - This file: script reference and workflows
+- **`.agents/AGENTS.md`** - PowerShell rules, file standards, manifest patterns
+- **`INSTALL_SCOOP.md`** - Setting up Scoop itself
 
 ## Usage Examples
 
 ### Create from GitHub URL
 
 ```powershell
-.\bin\create-emulator-manifest.ps1 -GitHubUrl "https://github.com/gopher64/gopher64"
+.\bin\create-manifest.ps1 -RepoUrl "https://github.com/gopher64/gopher64"
 ```
 
 ### Create from GitHub Issue
 
 ```powershell
-.\bin\create-emulator-manifest.ps1 -IssueNumber 42 -GitHubToken "ghp_token"
+.\bin\create-manifest.ps1 -IssueNumber 42 -GitHubToken "ghp_token"
 ```
 
 ### Skip Confirmation Prompts
 
 ```powershell
-.\bin\create-emulator-manifest.ps1 -GitHubUrl "..." -AutoApprove
+.\bin\create-manifest.ps1 -RepoUrl "..." -NonInteractive
 ```
 
 ## What Gets Created
@@ -118,30 +117,37 @@ A complete manifest with:
 
 ## GitHub Actions Integration
 
-Add to `.github/workflows/manifest-requests.yml`:
+This is how `.github/workflows/emulator-request.yml` wires it up:
 
 ```yaml
-name: Create Manifest from Issue
+name: Handle Emulator Request
 
 on:
-    issues:
-        types: [opened, labeled]
+  issues:
+    types: [labeled]
 
 jobs:
-    create-manifest:
-        runs-on: windows-latest
-        if: contains(github.event.issue.labels.*.name, 'request-manifest')
+  process-request:
+    if: contains(fromJSON('["request-emulator", "add-app", "package-request"]'), github.event.label.name)
+    runs-on: windows-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
 
-        steps:
-            - uses: actions/checkout@v7
-
-            - name: Create Manifest
-              shell: pwsh
-              run: |
-                  .\bin\create-emulator-manifest.ps1 `
-                    -IssueNumber ${{ github.event.issue.number }} `
-                    -GitHubToken ${{ secrets.GITHUB_TOKEN }}
+      - name: Generate Manifest
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          .\bin\create-manifest.ps1 -IssueNumber ${{ github.event.issue.number }} -GitHubToken $env:GITHUB_TOKEN -CreatePR -NonInteractive
 ```
+
+The handler runs on `labeled` only, and the label is applied by hand. It
+downloads, launches and installs the project named in the issue body, so that
+work begins once a maintainer has read the request.
 
 ## Supported Emulator Platforms
 
@@ -175,8 +181,8 @@ The system auto-detects:
 ## Next Steps
 
 1. **Read the Docs**
-    - Start with [QUICKSTART.md](QUICKSTART.md)
-    - Full guide: [MANIFEST_CREATION.md](MANIFEST_CREATION.md)
+    - Start with [README.md](README.md)
+    - Contributing a manifest: [CONTRIBUTING.md](CONTRIBUTING.md)
 
 2. **Set Up GitHub Actions** (optional)
     - Automatically process issues
@@ -193,11 +199,10 @@ The system auto-detects:
 
 ## Documentation
 
-- 📖 [QUICKSTART.md](QUICKSTART.md) - Quick reference for all users
-- 📘 [MANIFEST_CREATION.md](MANIFEST_CREATION.md) - Complete feature guide
-- 📋 [AUTOMATION_SUMMARY.md](AUTOMATION_SUMMARY.md) - System overview
-- 🔧 [IMPLEMENTATION_NOTES.md](IMPLEMENTATION_NOTES.md) - Technical details
-- 🗺️ [DOCS_INDEX.md](DOCS_INDEX.md) - Documentation roadmap
+- 📖 [README.md](README.md) - Bucket overview and install instructions
+- 📘 [CONTRIBUTING.md](CONTRIBUTING.md) - How to contribute a manifest
+- 🔧 [.agents/AGENTS.md](.agents/AGENTS.md) - PowerShell rules and manifest patterns
+- 🗺️ [INSTALL_SCOOP.md](INSTALL_SCOOP.md) - Setting up Scoop itself
 
 ## System Benefits
 
@@ -240,9 +245,9 @@ The system auto-detects:
 
 For help:
 
-1. Check [QUICKSTART.md](QUICKSTART.md)
-2. Review [DOCS_INDEX.md](DOCS_INDEX.md) for relevant documentation
-3. See troubleshooting section in [MANIFEST_CREATION.md](MANIFEST_CREATION.md)
+1. Check [README.md](README.md)
+2. Review [CONTRIBUTING.md](CONTRIBUTING.md) before sending a change
+3. See the "Getting Help" section below for per-script help
 4. Open an issue on GitHub
 
 ## Status
@@ -260,7 +265,7 @@ GPLv2 (same as bucket)
 
 ---
 
-**Ready to add emulators?** Start with [QUICKSTART.md](QUICKSTART.md) 👈
+**Ready to add emulators?** Start with [CONTRIBUTING.md](CONTRIBUTING.md) 👈
 
 ## PowerShell Scripts Reference
 
@@ -276,7 +281,7 @@ pre-commit run formatjson --all-files
 
 ## Manifest Creation & Automation
 
-### create-emulator-manifest.ps1
+### create-manifest.ps1
 
 **Purpose**: Automatically create complete emulator manifests from GitHub repositories.
 
@@ -284,13 +289,13 @@ pre-commit run formatjson --all-files
 
 ```powershell
 # Create from GitHub URL
-.\bin\create-emulator-manifest.ps1 -GitHubUrl "https://github.com/owner/repo"
+.\bin\create-manifest.ps1 -RepoUrl "https://github.com/owner/repo"
 
 # Create from GitHub issue
-.\bin\create-emulator-manifest.ps1 -IssueNumber 123 -GitHubToken "ghp_..."
+.\bin\create-manifest.ps1 -IssueNumber 123 -GitHubToken "ghp_..."
 
 # Skip confirmations
-.\bin\create-emulator-manifest.ps1 -GitHubUrl "..." -AutoApprove
+.\bin\create-manifest.ps1 -RepoUrl "..." -NonInteractive
 ```
 
 **Features**:
@@ -322,7 +327,7 @@ pre-commit run formatjson --all-files
 **Features**:
 
 - Detects manifest requests automatically
-- Routes to create-emulator-manifest.ps1
+- Routes to create-manifest.ps1
 - Fixes broken manifests
 - Posts results to issues
 - Handles Copilot assistance
@@ -589,7 +594,7 @@ pre-commit run formatjson --all-files
 
 ```powershell
 # 1. Create manifest
-.\bin\create-emulator-manifest.ps1 -GitHubUrl "https://github.com/..."
+.\bin\create-manifest.ps1 -RepoUrl "https://github.com/..."
 
 # 2. Run all validation tests (must all pass)
 .\bin\checkver.ps1 -Dir bucket -App appname
@@ -696,6 +701,6 @@ Scripts use these exit codes:
 
 For detailed documentation, see:
 
-- MANIFEST_CREATION.md - Full feature guide
-- QUICKSTART.md - Quick reference
-- AUTOMATION_SUMMARY.md - System overview
+- README.md - Bucket overview and install instructions
+- CONTRIBUTING.md - How to contribute a manifest
+- .agents/AGENTS.md - PowerShell rules and manifest patterns

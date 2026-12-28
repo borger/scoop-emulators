@@ -8,7 +8,9 @@ on:
 
 jobs:
   process-request:
-    if: contains(github.event.issue.labels.*.name, 'request-emulator') || contains(github.event.issue.labels.*.name, 'add-app') || contains(github.event.issue.labels.*.name, 'package-request')
+    # the label just added, not every label the issue carries, so adding an
+    # unrelated label to a request does not start the handler again
+    if: contains(fromJSON('["request-emulator", "add-app", "package-request"]'), github.event.label.name)
     runs-on: windows-latest
     permissions:
       contents: write
