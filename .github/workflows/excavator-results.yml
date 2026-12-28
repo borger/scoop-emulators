@@ -184,3 +184,64 @@ jobs:
               },
             });
             core.info(`Dispatched Auto-Fix Manifests for ${process.env.MANIFESTS_TO_FIX}`);
+
+      - name: Close resolved tracking issues
+        if: steps.parse-logs.outputs.parsed == 'true' && steps.parse-logs.outputs.excavator-outcome == 'success'
+        uses: actions/github-script@v9
+        env:
+          FAILED_APPS: ${{ steps.parse-logs.outputs.failed-apps }}
+        with:
+          script: |
+            // A manifest usually recovers through a normal Excavator update rather
+            // than through Auto-Fix, and nothing revisits its issue in that case.
+            // Close the ones whose app came through this run without an error.
+            const failing = new Set(
+              (process.env.FAILED_APPS || '')
+                .split(',')
+                .map(app => app.trim())
+                .filter(Boolean)
+            );
+
+            if (failing.size > 10) {
+              core.warning(`${failing.size} manifests reported failing at once; treating this run as systemic and closing nothing`);
+              return;
+            }
+
+            const issues = await github.paginate(github.rest.issues.listForRepo, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              per_page: 100,
+            });
+
+            const markerRe = /<!--\s*autofix-app:\s*([A-Za-z0-9._-]+)\s*-->/;
+            let closed = 0;
+
+            for (const issue of issues) {
+              if (issue.pull_request) continue;
+
+              const marker = (issue.body || '').match(markerRe);
+              if (!marker) continue;
+
+              const app = marker[1];
+              if (failing.has(app)) continue;
+
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                body: `\`${app}\` came through the latest Excavator run without an error, so this is resolved.`,
+              });
+              await github.rest.issues.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                state: 'closed',
+                state_reason: 'completed',
+              });
+
+              core.info(`Closed #${issue.number} - ${app} is healthy again`);
+              closed += 1;
+            }
+
+            core.info(closed ? `Closed ${closed} resolved tracking issue(s)` : 'No resolved tracking issues to close');
