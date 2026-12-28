@@ -2,7 +2,9 @@ name: Handle Emulator Request
 
 on:
   issues:
-    types: [opened, labeled]
+    # labeled only: applying a label requires triage access, so the
+    # handler never starts from an issue alone
+    types: [labeled]
 
 jobs:
   process-request:
