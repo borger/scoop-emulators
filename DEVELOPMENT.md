@@ -480,6 +480,7 @@ pre-commit run formatjson --all-files
 - Broken URLs
 - Missing hashes
 - Outdated checkver config
+- Retries empty or transient upstream checkver responses before escalating
 
 **Success Rate**: ~95% for common issues
 

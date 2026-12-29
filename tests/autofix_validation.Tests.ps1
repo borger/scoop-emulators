@@ -18,6 +18,9 @@ Describe 'Auto-fix validation helpers' {
                     'Get-ReleaseAssetForArchitecture',
                     'Get-GitHubReleaseVersion',
                     'Get-VersionFromReleaseValue',
+                    'Test-ManifestDownloadAccessibility',
+                    'Test-CheckverOutputRetryable',
+                    'Invoke-CheckverWithRetries',
                     'Test-VersionLooksValid',
                     'Test-VersionIsOlder'
                 ))) {
@@ -45,6 +48,81 @@ Describe 'Auto-fix validation helpers' {
         $script:installCall.Arguments | Should -Contain '-AutoRetry'
         $script:installCall.Arguments | Should -Contain 'False'
         Should -Invoke Invoke-PowerShellScript -Times 1 -Exactly
+    }
+
+    It 'retries checkver when an upstream response is empty or transient' {
+        $script:checkverAttempts = 0
+        Mock Invoke-PowerShellScript {
+            $script:checkverAttempts++
+            if ($script:checkverAttempts -eq 1) {
+                [pscustomobject]@{ ExitCode = 0; Output = '' }
+            } else {
+                [pscustomobject]@{ ExitCode = 0; Output = 'sample: 1.2.3' }
+            }
+        }
+        Mock Start-Sleep {}
+
+        $result = Invoke-CheckverWithRetries `
+            -ScriptPath 'C:\bucket\bin\checkver.ps1' `
+            -AppName 'sample' `
+            -BucketPath 'C:\bucket\bucket'
+
+        $result | Should -Be 'sample: 1.2.3'
+        $script:checkverAttempts | Should -Be 2
+        Should -Invoke Start-Sleep -Times 1 -Exactly
+    }
+
+    It 'retries HTTP 403 responses but not permanent checkver errors' {
+        Test-CheckverOutputRetryable -Output 'The remote server returned an error: (403) Forbidden.' | Should -BeTrue
+        Test-CheckverOutputRetryable -Output "sample: couldn't match regex" | Should -BeFalse
+    }
+
+    It 'does not treat a server that rejects HEAD as an unreachable download' {
+        Mock Invoke-WebRequest {
+            if ($Method -eq 'Head') {
+                $exception = [System.Exception]::new('Method Not Allowed')
+                $exception | Add-Member -MemberType NoteProperty -Name Response -Value ([pscustomobject]@{ StatusCode = 405 })
+                throw $exception
+            }
+
+            $exception = [System.Exception]::new('Found')
+            $exception | Add-Member -MemberType NoteProperty -Name Response -Value ([pscustomobject]@{ StatusCode = 302 })
+            throw $exception
+        }
+        $manifest = [pscustomobject]@{
+            architecture = [pscustomobject]@{
+                '64bit' = [pscustomobject]@{ url = 'https://example.test/download' }
+            }
+        }
+
+        $result = Test-ManifestDownloadAccessibility -Manifest $manifest
+
+        $result.Success | Should -BeTrue
+        $result.Failures | Should -BeNullOrEmpty
+        Should -Invoke Invoke-WebRequest -Times 1 -Exactly -ParameterFilter {
+            $Method -eq 'Get' -and
+            $MaximumRedirection -eq 0 -and
+            $Headers.Range -eq 'bytes=0-0'
+        }
+    }
+
+    It 'still detects a missing download when the HEAD fallback returns 404' {
+        Mock Invoke-WebRequest {
+            $statusCode = if ($Method -eq 'Head') { 405 } else { 404 }
+            $exception = [System.Exception]::new("HTTP $statusCode")
+            $exception | Add-Member -MemberType NoteProperty -Name Response -Value ([pscustomobject]@{ StatusCode = $statusCode })
+            throw $exception
+        }
+        $manifest = [pscustomobject]@{
+            architecture = [pscustomobject]@{
+                '64bit' = [pscustomobject]@{ url = 'https://example.test/missing' }
+            }
+        }
+
+        $result = Test-ManifestDownloadAccessibility -Manifest $manifest
+
+        $result.Success | Should -BeFalse
+        $result.Failures.Count | Should -Be 1
     }
 
     It 'creates a tracking issue for an autofix validation failure' {

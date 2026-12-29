@@ -29,6 +29,7 @@ URL [https://api.github.com/repos/citron-neo/emulator/releases/latest] is not va
         $versions = @(
             '2609b',
             '2609-199',
+            '8.45fed',
             '9178-20261106',
             '4301-374cf8a',
             '20260419185636-585c49a',

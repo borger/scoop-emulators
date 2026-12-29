@@ -436,7 +436,7 @@ function Test-ManifestStructure {
     return $errors
 }
 
-# Test whether every download URL in the manifest is reachable via HTTP HEAD.
+# Use HEAD as a quick probe; unsupported HEAD methods are inconclusive, not proof of a broken download.
 function Test-ManifestDownloadAccessibility {
     param(
         [object]$Manifest,
@@ -464,6 +464,32 @@ function Test-ManifestDownloadAccessibility {
         try {
             Invoke-WebRequest -Uri $target.Url -Method Head -TimeoutSec $TimeoutSec -UseBasicParsing -Headers @{ 'User-Agent' = 'scoop-autofix/1.0' } | Out-Null
         } catch {
+            $statusCode = $null
+            if ($_.Exception.PSObject.Properties.Name -contains 'Response' -and $_.Exception.Response) {
+                $statusCode = [int]$_.Exception.Response.StatusCode
+            }
+            if ($statusCode -in @(405, 501)) {
+                try {
+                    Invoke-WebRequest -Uri $target.Url -Method Get -TimeoutSec $TimeoutSec -MaximumRedirection 0 `
+                        -UseBasicParsing -Headers @{
+                            'User-Agent' = 'scoop-autofix/1.0'
+                            Range        = 'bytes=0-0'
+                        } | Out-Null
+                    continue
+                } catch {
+                    $fallbackStatusCode = $null
+                    if ($_.Exception.PSObject.Properties.Name -contains 'Response' -and $_.Exception.Response) {
+                        $fallbackStatusCode = [int]$_.Exception.Response.StatusCode
+                    }
+                    if ($fallbackStatusCode -ge 300 -and $fallbackStatusCode -lt 400) {
+                        continue
+                    }
+
+                    $failures += @{ Type = $target.Type; Url = $target.Url; Error = $_.Exception.Message }
+                    continue
+                }
+            }
+
             $failures += @{ Type = $target.Type; Url = $target.Url; Error = $_.Exception.Message }
         }
     }
@@ -613,7 +639,8 @@ function Test-VersionLooksValid {
 
     # Accept prerelease/build suffixes, including versions ending in a commit hash.
     if ($v -match '^[vV]\.?\d+(?:\.\d+)+(?:[-+][A-Za-z0-9][A-Za-z0-9._+-]*)?$' -or
-        $v -match '^\d+(?:\.\d+)+(?:[-+][A-Za-z0-9][A-Za-z0-9._+-]*)?$') {
+        $v -match '^\d+(?:\.\d+)+(?:[-+][A-Za-z0-9][A-Za-z0-9._+-]*)?$' -or
+        $v -match '^\d+(?:\.\d+)+[A-Za-z][A-Za-z0-9._+-]*$') {
         return $true
     }
 
@@ -673,6 +700,37 @@ function Get-VersionFromReleaseValue {
     $version = $version -replace '^[vV]', '' -replace '^\.', ''
     if (Test-VersionLooksValid -v $version) { return $version }
     return $null
+}
+
+function Test-CheckverOutputRetryable {
+    param([string]$Output)
+
+    if ([string]::IsNullOrWhiteSpace($Output)) { return $true }
+
+    return $Output -match '(?i)(?:\((?:403|408|429|500|502|503|504)\)\s|API rate limit exceeded|secondary rate limit|temporarily unavailable|request timed? out|operation timed? out)'
+}
+
+function Invoke-CheckverWithRetries {
+    param(
+        [string]$ScriptPath,
+        [string]$AppName,
+        [string]$BucketPath,
+        [int]$MaxAttempts = 3
+    )
+
+    for ($attempt = 1; $attempt -le $MaxAttempts; $attempt++) {
+        $result = Invoke-PowerShellScript -Path $ScriptPath -ArgumentList @(
+            '-App', $AppName,
+            '-Dir', $BucketPath
+        )
+        if ($attempt -eq $MaxAttempts -or -not (Test-CheckverOutputRetryable -Output $result.Output)) {
+            return $result.Output
+        }
+
+        Start-Sleep -Seconds $attempt
+    }
+
+    return ''
 }
 
 # Extract a version string from checkver output by looking for tokens that follow the app name.
@@ -1474,7 +1532,10 @@ try {
     if (-not $latestVersion) {
         if (-not $skipCheckver) {
             Write-Host "Running checkver..."
-            $checkverOutput = & $checkverScript -App $appName -Dir $BucketPath 2>&1 | Out-String
+            $checkverOutput = Invoke-CheckverWithRetries `
+                -ScriptPath $checkverScript `
+                -AppName $appName `
+                -BucketPath $BucketPath
         } else {
             Write-Host '[INFO] Skipping checkver because manifest is ' -NoNewline; Write-Host "'nightly'" -ForegroundColor Cyan
         }
