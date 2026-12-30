@@ -1,5 +1,5 @@
 {
-    "version": "0.0.44-20804",
+    "version": "0.0.44-20805",
     "description": "Sony PlayStation 3 emulator",
     "homepage": "https://rpcs3.net/",
     "license": {
@@ -17,12 +17,12 @@
     },
     "architecture": {
         "64bit": {
-            "url": "https://github.com/RPCS3/rpcs3-binaries-win/releases/download/build-f4fe06d95a0fad1be5cbf311834a906e4e8428df/rpcs3-v0.0.44-20804-f4fe06d9_win64_msvc.7z",
-            "hash": "ed255fdf811a382dd0e38c1646465263a975c869b45f3279e1dffed9b2e27674"
+            "url": "https://github.com/RPCS3/rpcs3-binaries-win/releases/download/build-41b6b197a148072e6d1c5cc2df7a143655388465/rpcs3-v0.0.44-20805-41b6b197_win64_msvc.7z",
+            "hash": "1478ab53a6c8d8e48b5d4d9a7cdb12ab3bc10fb49086d6af8b3d299f8c2b745c"
         },
         "arm64": {
-            "url": "https://github.com/RPCS3/rpcs3-binaries-win-arm64/releases/download/build-f4fe06d95a0fad1be5cbf311834a906e4e8428df/rpcs3-v0.0.44-20804-f4fe06d9_win64_aarch64_clang.7z",
-            "hash": "28e4c6d7a0bea80169675c954983ed52956d23452a500065d6e2be16b5af18ca"
+            "url": "https://github.com/RPCS3/rpcs3-binaries-win-arm64/releases/download/build-41b6b197a148072e6d1c5cc2df7a143655388465/rpcs3-v0.0.44-20805-41b6b197_win64_aarch64_clang.7z",
+            "hash": "9f01e512dbb597ffaf277f7f3c36cf3fb4e4351e1a18dca42af6bd900c2a4865"
         }
     },
     "pre_install": [
